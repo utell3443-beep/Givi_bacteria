@@ -1,0 +1,62 @@
+
+name: Build GIVI APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check ZIP
+        run: |
+          ls -lah
+          test -f GIVI_Bacteria_Android_Project.zip
+          unzip -t GIVI_Bacteria_Android_Project.zip
+
+      - name: Extract project
+        run: |
+          mkdir project
+          unzip -q GIVI_Bacteria_Android_Project.zip -d project
+          find project -maxdepth 5 -type f | head -100
+
+      - name: Find Gradle project
+        run: |
+          GRADLE_FILE=$(find project -name gradlew -type f | head -1)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "ERROR: gradlew not found"
+            exit 1
+          fi
+          echo "GRADLE_DIR=$(dirname "$GRADLE_FILE")" >> "$GITHUB_ENV"
+
+      - name: Build APK
+        run: |
+          cd "$GRADLE_DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p output
+          find project -name "*.apk" -type f -exec cp {} output/ \;
+          test -n "$(find output -name '*.apk' -print -quit)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GIVI-Bacteria-APK
+          path: output/*.apk
