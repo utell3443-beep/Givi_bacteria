@@ -1,0 +1,35 @@
+name: Build GIVI APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Extract project
+        run: |
+          unzip -q GIVI_Bacteria_Android_Project.zip -d project
+          find project -name gradlew -type f
+
+      - name: Build APK
+        run: |
+          cd "$(dirname "$(find project -name gradlew -type f | head -1)")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GIVI-Bacteria-APK
+          path: project/**/app/build/outputs/apk/debug/*.apk
